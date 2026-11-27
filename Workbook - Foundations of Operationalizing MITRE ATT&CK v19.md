@@ -28,13 +28,6 @@ This is your working document. Fill in each section before opening the simulator
 |Marcus Chen|CFO, Northbridge Capital|Executive brief|
 
 
-
-```
-1
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
-
 ##### **Course Scenario: Monday Morning Invoice Break-In** 
 
 This chain runs through every module. Refer back to it whenever an activity calls for it. By Module 8 the artifact you build across these activities is the kind of operationalization plan you could take into a sprint review. 
@@ -54,12 +47,6 @@ This chain runs through every module. Refer back to it whenever an activity call
 
 _Activities 4.1, 5.1, and 6.1 pull in outside artifacts (a CTI narrative, the T1059.001 page, and the M1041 page). They reconnect to the running scenario in their reflection prompts._ 
 
-```
-2
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
-
 #### **Module 1: Ecosystem and Early Triage** 
 
 ##### **Activity 1.1: Monday Morning Triage Brief** 
@@ -72,57 +59,72 @@ _What you build: A five-section triage brief on the Monday Morning Invoice Break
 
 `1. What we know — observed facts (things you could point to in a log or alert; no interpretations)` _Observed facts only — things visible in a log or alert…_ 
 
+- A user opened an invoice attachment.
+- WinWord spawned a PowerShell child process that executed an encoded command.
+- Discovery commands were run on the host system.
+- The tool read the LSASS process.
+- Outbound data transfer occurred over HTTPS.
+
 `2. What we think — working hypotheses (each labeled as a hypothesis with a basis line)` 
 
 _Hypothesis: …  |  Basis: …  |  Not yet confirmed: … Hypothesis: …  |  Basis: …  |  Not yet confirmed: …_ 
+
+- Hypothesis: Initial access was via a malicious file (spearphising attachment), the invoice attachment, which contained malicious code such as an embedded macro.
+  - Basis: The user opened the attachment, which was immediately followed by WinWord opening and spawning PowerShell and running an encoded command.
+  - Not yet confirmed: The email of the sender, the specific decoded command run by the malicious code, the mechanism used by the file, the attached file name/hash.
+- Hypothesis: The code that ran in PowerShell established a command and contol system and downloaded additional malware from the endpoint.
+  - Basis: PowerShell connected to an unknown external endpoint, which was followed by loading of a second stage.
+  - Not yet confirmed: Whether the external endpoint is part of knowledge malicious infrastructure. What the capablities of the second stage are.
+- Hypothesis: The malicious actor was able to identify and exfiltrate some desired data from our systems.
+  - Basis: The outbound transfer over HTTPS indicates they returned a payload to their external systems.
+  - Not known yet: What data was included in the exflitrated payload. Where was the outbound data sent, and is it part of a known network, and is it the same endpoint as the C2 endpoint?
 
 `3. Open questions to close next` 
 
 _Questions to confirm or rule out before the next call…_ 
 
+- What was the encoded command?
+- Was it determined that there was lateral movement? Were there logs, process creations on other hosts, SMB connections, etc.?
+- What is the splash damage of the attack, the overall blast radius? How extensive was their access to our systems, which systems are affected? Related to this, what credentials did they obtain and what access does that provide?
+- What data did they access and exflitrate? How much of it did they exflitrate?
+
 `4. Where ATT&CK helps right now (name the ATT&CK level and at least one ID)` 
 
-_ATT&CK level, ID, and what it lets the next team do…_ 
+_ATT&CK level, ID, and what it lets the next team do…_
+
+- Tactic: Initial Access ID - TA0001
+  - Technique: Phishing ID - T1566
+  - Sub-Technique: Spearphishing Attachment ID - T1566.001
+- Tactic: Execution ID - TA0002
+  - Technique: Command and Scripting Interpreter ID - T1059
+  - Sub-Technique: PowerShell ID - T1059.001
+- Tactic: Credential Access ID TA0006
+  - Technique: OS Credential Dumping ID T1003
+  - Sub-Technique: LSASS Memory ID T1003.001
+- Tactic: Exfiltration ID TA0010
+  - Technique: Exfiltration Over C2 Channel ID T1041
 
 `5. Immediate next actions (two actions executable in under 15 minutes)` _1.  … 2.  …_ 
 
+1. Decode the PowerShell command and isolate the affected host.
+2. Block the external endpoints used for the initial access and exfiltration.
+
 ###### **`REFLECT`** 
+
+**Feedback From Priya **
+
+**Dominant Pattern:**
+
+>Your first draft embedded a hypothesis — lateral movement — into Section 1 as if it were an observable fact. When pressed to ground it in logs, you discovered the logs didn't exist. Rather than defend the ungrounded claim, you surfaced the gap explicitly: "The problem here is that the original triage says nothing about how this was determined." That recognition triggered the correction: facts separated from assumptions, hypotheses moved to their proper section, and gaps named as investigation tasks instead of hidden in the brief.
+>The most consequential miss was earlier: I should have asked the upstream question on the first pass — "On what logs or alerts is this conclusion based?" — instead of focusing on vague language. That would have surfaced the missing evidentiary foundation immediately, rather than cycling through three revisions.
 
 ```
 Of the five sections, which one is the part of your job you do least well today, and what would change at
 work if that section got tighter?
 ```
 
-```
-3
-```
+The part of the job I did most poorly today was gaining the essential details from the initial triage investigator, and then made assumptions without the evidence to back it up. I should have realized that and either not initially put it into the report, or found out the details before submitting it. It affected multiple parts, but part 1 would have been better, and that would have improved the other sections by adding more detail to them, if I had ensured the lateral movement claim was denfensible, backup up my logs. This would have allowed me to include it in part 2 and 4 as well.
 
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
-
-_Your reflection here…_ 
-
-```
-Pick one incident you handled in the last three months. If you had written this brief at hour one, what
-would have gone differently?
-```
-
-_Your reflection here…_ 
-
-###### **`DEFINITION OF DONE`** 
-
-- ☐  All five sections complete 
-
-- ☐  Section 1 contains only observables 
-
-- ☐  Every hypothesis in Section 2 has a basis line 
-
-- ☐  Section 4 names an ATT&CK level and at least one ID 
-
-- ☐  Both actions are executable in under 15 minutes 
-
-- ☐  Priya signaled the brief is ready, OR manual alternative completed with one revision 
-
-- ☐  Both reflect prompts answered 
 
 ##### **Activity 1.2: Read an ATT&CK Evaluations Result Like a Decision Maker** 
 
@@ -138,6 +140,8 @@ _Vendor pitch: “Stratosphere XDR: Proven Against APT29. In the most recent ATT
 
 _What this evaluation outcome legitimately tells you…_ 
 
+
+
 `2. What the result does not support (name each overclaim specifically, one claim per bullet)` 
 
 _Specific claims that go beyond what the evaluation can prove…_ 
@@ -146,11 +150,7 @@ _Specific claims that go beyond what the evaluation can prove…_
 
 _2.  … 3.  …_ 
 
-```
-4
-```
 
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
 
 ###### **`REFLECT`** 
 
