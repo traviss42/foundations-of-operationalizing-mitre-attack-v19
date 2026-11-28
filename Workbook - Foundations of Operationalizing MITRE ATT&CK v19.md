@@ -140,16 +140,23 @@ _Vendor pitch: “Stratosphere XDR: Proven Against APT29. In the most recent ATT
 
 _What this evaluation outcome legitimately tells you…_ 
 
-
+In an ATT&CK evaluation the system is tested against MITRE ATT&CK tactics and techniques, and in this case it was done using those identified for APT29. This outcome tells us that Stratosphere XDR, in a controlled test environment, was able to detect the specific techniques associated with APT29 at the time of the evaluation. It says that the XDR detection logic has a baseline ablity to detect and identify those techniques in this test environment.
 
 `2. What the result does not support (name each overclaim specifically, one claim per bullet)` 
 
 _Specific claims that go beyond what the evaluation can prove…_ 
 
+- **"validated choice for financial services organizations"** This claim has not been established. There is no indication that it complies with any financial regulations, any specific banking environments, guidelines, or even what platforms and hardware it was used on, such as cloud-based infrastructure or mainframes. It gives no indications that it adheres to regulatory practices and mandates such as FMI Oversight in Canada, or OSFI Guidelines. Additionally, MITRE ATT&CK Evaluations do not imply any sort of rank for the tool compared to others.
+- **"prioritizing nationstate defense"** The evaluatiuon only says they were able to detect the techniques used for APT29 at the time of testing, in their specific test environment. It does not prove that it will work against APT29, since they are adaptable, let alone other nationstate actors.
+- **"four kill-chain phases"** MITRE ATT&CK uses far more than 4 kill chain stages, even older frameworks like the Cyber Kill Chain originated at Lockheed Martin use 7 or 8 stages.
+- **"zero missed detections in the Initial Access category"** It may have been able to do this in their test environment, but that does not prove that it has no blind spots even in the Initial Access tactic of ATT&CK. Zero-days cannot be predicted, it can't stop all phishing attempts, or supply-chain attacks. It also does not prove that it can stop them with any financial system architecture or our specific environment.
+
+
 `3. Follow-up questions (three questions specific to Northbridge’s environment)` 
 
-_2.  … 3.  …_ 
-
+1. What was the false positive rate in your test environment? During debt closings, and quarterly investor distributions our team and external parties general large, high-urgency spikes in traffic, including wire exchanges, financial transfers, and mailbox activity. How do you distinguish legitimate volumes and urgency patterns from unauthorized changes, subtle session hijacking, distinguish between internal document collection from unauthorized collection for staging exfiltration, without resulting in high volumes of false positives that would interrupt transactions and business during highly sensitive and active phases?
+2. Northbridge operates an asset management team overseeing commercial real estate and institutional investments across Canada, the US, and elsewhere, and we rely heavily on third-party property managers, external portals, M365/cloud tools. how does your XDR correlate identity anomalies across external portals and our internal M365/cloud stack? Will this be possible to manage without a full-time SIEM engineering team to maintain, build, and test custom connectors to our external partners?
+3. As a Canadian investment management company that handles sensitive information, with clients both in Canada, the US, and internationally, we need to adhere to strict data-residency assurances. Would you be able to deploy your default, out-of-the-box policies into a Northbridge Capital test tenant that mirrors our M365, IAM provider, and file-sharing workflows so that our advisors can run a blind, live simulation against our systems?
 
 
 ###### **`REFLECT`** 
