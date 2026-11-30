@@ -113,8 +113,7 @@ _ATT&CK level, ID, and what it lets the next team do…_
 
 **Feedback From Priya **
 
-**Dominant Pattern:**
-
+>**Dominant Pattern:**
 >Your first draft embedded a hypothesis — lateral movement — into Section 1 as if it were an observable fact. When pressed to ground it in logs, you discovered the logs didn't exist. Rather than defend the ungrounded claim, you surfaced the gap explicitly: "The problem here is that the original triage says nothing about how this was determined." That recognition triggered the correction: facts separated from assumptions, hypotheses moved to their proper section, and gaps named as investigation tasks instead of hidden in the brief.
 >The most consequential miss was earlier: I should have asked the upstream question on the first pass — "On what logs or alerts is this conclusion based?" — instead of focusing on vague language. That would have surfaced the missing evidentiary foundation immediately, rather than cycling through three revisions.
 
@@ -159,40 +158,6 @@ _Specific claims that go beyond what the evaluation can prove…_
 3. As a Canadian investment management company that handles sensitive information, with clients both in Canada, the US, and internationally, we need to adhere to strict data-residency assurances. Would you be able to deploy your default, out-of-the-box policies into a Northbridge Capital test tenant that mirrors our M365, IAM provider, and file-sharing workflows so that our advisors can run a blind, live simulation against our systems?
 
 
-###### **`REFLECT`** 
-
-```
-Which follow-up question on your list would have shaped a buying conversation you witnessed in the last
-year?
-```
-
-_Your reflection here…_ 
-
-```
-The student guide framed ATT&CK Evaluations as “lead with what they let you do.” What is one thing they let
-you do that no other artifact does?
-```
-
-_Your reflection here…_ 
-
-###### **`DEFINITION OF DONE`** 
-
-- ☐  All three sections complete 
-
-- ☐  At least one claim in Section 2 is named precisely (not “the marketing overstates things”) 
-
-- ☐  All three follow-up questions are specific to Northbridge 
-
-- ☐  Renee signaled the response is sufficient, OR manual alternative completed 
-
-- ☐  Both reflect prompts answered 
-
-```
-5
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
-
 #### **Module 2: TTPs Before Matrices** 
 
 ##### **Activity 2: Label the Behavior Chain and Pick Reuse-First Priorities** 
@@ -211,13 +176,14 @@ For each observation, capture the tactic, level (tactic / technique / sub-techni
 
 |**`Observation`**|**`Tactic`**|**`Level`**|**`ATT&CK ID`**|**`Justification`**|
 |---|---|---|---|---|
-|WinWord spawned<br>powershell.exe with<br>-EncodedCommand|_…_|_…_|_…_|_…_|
-|PowerShell made<br>outbound HTTPS<br>connection to non-<br>allowlisted IP|_…_|_…_|_…_|_…_|
-|cmd.exe ran<br>discovery commands<br>(whoami, net group,<br>ipconfig /all)|_…_|_…_|_…_|_…_|
-|Tool attempted to<br>read LSASS process|_…_|_…_|_…_|_…_|
-|Lateral movement<br>via remote services<br>(SMB to file share)|_…_|_…_|_…_|_…_|
-|Data staged locally<br>then transferred<br>outbound over<br>HTTPS|_…_|_…_|_…_|_…_|
-
+|WinWord spawned<br>powershell.exe with<br>-EncodedCommand|Execution|Sub-Technique|T1059.001 PowerShell|The adversary used PowerShell to run an encoded command.|
+|PowerShell made<br>outbound HTTPS<br>connection to non-<br>allowlisted IP|Command and Control|Sub-Technique|T1071.001 Web Protocols|The adversary used standard web traffic through an encrypted HTTP connection, blending in with normal web traffic to communicate with their servers|
+|cmd.exe ran<br>discovery commands<br>(whoami, ipconfig /all)|Discovery|Technique|T1033 System Owner/User Discovery, T1016 System Network Configuration Discovery|Each of the discovery commands is associated with a different technique. whoami is an attempt to identify the currently logged in user. ipconfig /all is getting information about network configurations, including IP and MAC address, but it does not meet the criteria for any ofthe sub-techniques, internation connection and wifi discovery.|
+|cmd.exe ran<br>discovery commands<br>(net group)|Discovery|Sub-Technique|T1069.002 Domain Groups|net group looks at local and domain groups, and there is no indication that they used net users, so it appears they did not attempt T1087.001 Local Account sub-technique.|
+|Tool attempted to<br>read LSASS process|Credential Access|Sub-Technique|T1003.001 LSASS Memory|The adversary attempted to dump any credentials that were in LSASS process memory.|
+|Lateral movement<br>via remote services<br>(SMB to file share)|Laterial Movement|Sub-Technique|T1021.002 SMB/Windows Admin Shares|The adversary used SMB remote services to access a remote file share and move across the network.|
+|Data staged locally|Collection|Sub-Technique|T1074.001 Local Data Staging|The data was collected on the local system prior to exfiltration.|
+|Data is transferred<br>outbound over<br>HTTPS|Exfiltration|Technique|T1041 Exfiltration Over C2 Channel|The C2 channel is used to move data out over HTTPs.|
 
 
 ###### **`PART 2: TOP THREE TECHNIQUE-LEVEL PRIORITIES FOR NORTHBRIDGE`** 
@@ -227,122 +193,75 @@ Once Jordan signals the mapping is clean, complete these. For each: why is it re
 ```
 Priority 1: ATT&CK ID and name
 ```
+T1003.001 LSASS Memory
 
-_Priority 1 technique ID and name…_ 
 
 ```
    Why reusable
 ```
 
-_Why this technique survives tool changes…_ 
+This sub-technique is resilient and reusable because it involves core OS functionality. LSASS holds active user credentials and authentication tokens, so it is a key area that people will want to attack. Regardless of what tools they use to access the LSASS process memory, they are going to have to make specific Windows OS API calls, like `OpenProcess`, `PROCESS_VM_READ`, etc.
 
-```
-6
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
 
 ```
    Why fit for Northbridge
 ```
 
-_Why this fits Northbridge’s specific environment…_ 
+Normally there would be strict segregation between general analysis, and senior staff like fund administrators or directors. This is a huge concern since compromising LSASS would allow them to identify cached privilege tokens from a workstation. So it is key that we have ways to detect this, and it needs to be highly robust detection that is invariant to different tooling.
 
 ###### `Variant resilience` 
 
-_What variant tooling would not break this priority…_ 
+Regardless of the tooling they used to access the process memory, the same memory access behaviours will be seen. If they called `prodump.exe` it will call these. If they do it using ising `MiniDump` via `comsvcs.dll` it will be found because it needs to call things like `OpenProcess` and `Process_VM_READ`.
 
 ###### `Priority 2: ATT&CK ID and name` 
 
-_Priority 2 technique ID and name…_ 
+T1021.002 SMB/Windows Admin Shares
 
 ###### `Why reusable` 
 
-_Why this technique survives tool changes…_ 
+There are many ways to use SMB, using `net use`, but also tools like PsExec, or the laterial momvement modules provided in mailcious software like Cobalt Strike. In the end, they also rely on a predictable telemertry that indicates that SMB is being used to move laterally.
 
 ```
    Why fit for Northbridge
 ```
 
-_Why this fits Northbridge’s specific environment…_ 
+Northbridge relies heavily on file servers, shared files, containing info related to current clients, property portfolios, property data, underwriting models, etc. so being able to monitor abnormal communication, especially workstation to workstation that are not normally used, is essential.
+
 
 ###### `Variant resilience` 
 
-_What variant tooling would not break this priority…_ 
+PsExec, Impacket, both of these would still be invariant if we focus on these sub-techniques.
 
 ###### `Priority 3: ATT&CK ID and name` 
 
-_Priority 3 technique ID and name…_ 
+T1041 Exfiltration Over C2 Channel 
 
 ```
    Why reusable
 ```
 
-_Why this technique survives tool changes…_ 
+Regardless of the tools used, this technique still requires the adversary to compile their files into a location and exfiltrate them. There will still be a spike in network volumne when there is exfiltration. Regardless of the method, persistent connections are needed that can signal this type of technique. Non-browser processes using persistent HTTPS connections are suspicious and occur regardless of the method used to transfer data.
+
 
 ```
    Why fit for Northbridge
 ```
 
-_Why this fits Northbridge’s specific environment…_ 
+Northbridge deals with a lot of personal data, intellectional property, highly sensitive data from investors, that is all very confidential. Therefore, Northbridge is a large target for malicious actors, such as users of ransomware, so being table to identify this final stage of data exfiltration in a generic and resilient way is very important. 
 
 ###### `Variant resilience` 
 
-_What variant tooling would not break this priority…_ 
+C2 frameworks like Cobalt Strike, Mythic, etc. even custom HTTPS software all show the same behaviour. Likewise, regardless of the tool used to create the connection, be it `Invoke-WebRequest` in PowerShell, or curl, the pattern of creating the HTTPS connection to an unauthorized IP with a spike in outbound data is invariant.
 
-```
-7
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
 
 ```
 What you are deferring and why (name at least one specific technique and the return condition)
 ```
 
-_Deferred technique(s) and the condition that would make you revisit them…_ 
+T1074.001 Local Data Staging
 
-###### **`REFLECT`** 
+Analysts and other employees at Northbridge regularly need to compress and centralize various property and investment portfolios, and to send these to other recipients, such as clients, or parties involved in sales. Focusing on that behaviour would create many false positives. So standalone file creation rules are not really sufficient. If we log these file gather and archive creation data and correlate it with egress logs, we can understand and determine non-standard paths and storage locations, like ProgramData. If we can create and test a rule to ensure it has a low false positive rate, say 2 false positive tickets per week, we can try to implement a full review of this technique. Also, if we see concrete indicators like logs that use tools rarely used by finance staff, 7z.exe for example, rather than the built in capablities in Windows, that would trigger immediate responses.
 
-```
-Which row was hardest to label? Why? What does that tell you about where your labeling discipline needs
-work?
-```
-
-_Your reflection here…_ 
-
-```
-Pick a current priority in your real program. Is it reusable, or is it bound to a specific tool? What would
-change if you reframed it at the technique level?
-```
-
-_Your reflection here…_ 
-
-###### **`DEFINITION OF DONE`** 
-
-- ☐  All six rows have tactic, level, ID, and justification 
-
-- ☐  No procedure detail (specific command strings, tool names) appears as the technique label 
-
-- ☐  Every applicable sub-technique is named 
-
-- ☐  Three priorities each address reuse, environment fit, and variant resilience 
-
-- ☐  Deferred paragraph names at least one specific technique and a return condition 
-
-- ☐  No priority is named by malware family, actor, or specific tool 
-
-- ☐  Jordan signaled both pieces are ready, OR manual alternative completed 
-
-- ☐  Both reflect prompts answered 
-
-- ☐  Mapping saved for use in Modules 4, 7, and 8 
-
-```
-8
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
 
 #### **Module 3: Matrices and Platforms** 
 
@@ -362,44 +281,10 @@ Scenario C: A finance company's identity provider records a sudden burst of lega
 
 |**`#`**|**`Primary matrix`**|**`Secondary (if`**<br>**`hybrid)`**|**`Most relevant`**<br>**`tactic`**|**`Two-sentence`**<br>**`rationale`**|
 |---|---|---|---|---|
-|A|_…_|_…_|_…_|_…_|
-|B|_…_|_…_|_…_|_…_|
-|C|_…_|_…_|_…_|_…_|
+|A|Mobile|None|TA0035 Collection|After performing an SMS phishing attack to gain initial access, the adversary is now gathering data that they are interested in. This is on being done on a mobile device, so it is a mobile attack. Potentially exfiltration, but since this is ongoing and not a one time transfer, I believe it is more aptly described as collection.|
+|B|ICS|Enterprise|ICS: TA0106 Impair Project Control|The adversary is attacking the process controls at the substation and directly impacting its safety systems. This is happening on the operational technology side of the operations, dealing with the PLC that controls other systems. Since the engineering terminal that they compromised is on the enterprise side, Enterprise tactics are of interest, such Initial Access since this was used to gain access to the PLC, and therefore the Enterprise matrix should be considered.|
+|C|Enterprise|None|TA0006 Credential Access|The attackers are focusing on enterprise systems, specifically identity services, attempts to access accounts using usernames and passwords previously used by accounts that have high-privileges. If they are able to access these accounts, using techniques T1110 (Brute Force) or T1110.003 (Password Spraying), they will have significant access to other resources.|
 
-
-
-###### **`REFLECT`** 
-
-```
-What is the environment in your own organization that most often gets misclassified? Why?
-```
-
-_Your reflection here…_ 
-
-```
-For the hybrid scenario (B), what is one specific way mixing matrices would change a coverage map at your
-job?
-```
-
-_Your reflection here…_ 
-
-###### **`DEFINITION OF DONE`** 
-
-☐  All three scenarios have a primary matrix and a defended tactic 
-
-```
-9
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
-
-- ☐  Scenario B is identified as hybrid with a secondary matrix named 
-
-- ☐  No matrix choice is justified solely by familiarity 
-
-- ☐  Module 3 quiz completed 
-
-- ☐  Both reflect prompts answered 
 
 ##### **Activity 3.2: From Behaviors to Platform Scope** 
 
@@ -413,16 +298,16 @@ _Northbridge environment: heavy Windows, Office 365 / Azure AD, small AWS, busin
 
 |**`#`**|**`ATT&CK ID`**|**`ATT&CK platforms (v19)—`**<br>**`look up on`**<br>**`attack.mitre.org`**|**`Northbridge has?`**|
 |---|---|---|---|
-|1|T1566.001|_…_|_…_|
-|2|T1059.001|_…_|_…_|
-|3|T1071.001|_…_|_…_|
-|4|T1033|_…_|_…_|
-|5|T1069.002|_…_|_…_|
-|6|T1016|_…_|_…_|
-|7|T1003.001|_…_|_…_|
-|8|T1021.002|_…_|_…_|
-|9|T1041|_…_|_…_|
-|10|T1078.004|_…_|_…_|
+|1|T1566.001 Phishing: Spearphishing Attachment|Linux, Windows, macOS|Northbridge uses all three platforms, mainly Windows, but some degree of exposure to all.|
+|2|T1059.001 Command and Scripting Interpreter: PowerShell|Linux, Windows, macOS|Yes, Windows, Linux, macOS, all of the Windows endpoints and Windows servers are vulnerable by default, others may be if PowerShell is installed|
+|3|T1071.001 Application Layer Protocol: Web Protocols|ESXi, Linux, Network Devices, Windows, macOS|Linux, Windows, macOS, dominated by Windows exposure. Some network devices with limited egress.|
+|4|T1033 System Owner/User Discovery|Linux, Network Devices, Windows, macOS|Some exposure to all (Windows, Linux, macOS), especially Windows. Some exposure due to some limited network devices with egress.|
+|5|T1069.002 Permission Groups Discovery: Domain Groups|Linux, Windows, macOS|Exposure to Linux, Windows, and macOS. Especially Windows, and attempts to access Azue AD identity provider|
+|6|T1016 System Network Configuration Discovery|ESXi, Linux, Network Devices, Windows, macOS|ESXi not a concern, but network devices, Windows, Linux, and macOS are present in our environment.|
+|7|T1003.001 OS Credential Dumping: LSASS Memory|Windows|Local Security Authority Subsystem Service (LSASS) is used to manage credentials and authentication tokens on Windows only, only our Windows systems affected.|
+|8|T1021.002 Remote Services: SMB/Windows Admin Shares|Windows|Windows only, can be used to access network files shares through Windows devices.|
+|9|T1041 Exfiltration Over C2 Channel|ESXi, Linux, Windows, macOS|Mostly Windows, though Linux and macOS are some concern.|
+|10|T1078.004 Valid Accounts: Cloud Accounts|IaaS, Identity Provider, Office Suite, SaaS|Office365, Aue AD, AWS cloud workloads, SaaS apps (HRIS, ticketing, file sharing)|
 
 
 
@@ -432,55 +317,22 @@ Scope statement — In scope for the quarter
 
 For each platform, name the row numbers that justify it and what about Northbridge makes it relevant. 
 
-_In-scope platforms with row-number traceability…_ 
+Windows endpoints and servers (1, 2, 3, 4, 5, 6, 7, 8, 9): Every endpoint, and most of our servers run Windows. Windows is also a platform that can be targetted through 9 of 10 techniques in this behaviour-to-platform table.
+Office 365 (10): Office 365 is explicitly targetted in 10, but 1 also affects Office 365 since it includes the mail client, and that is one of the main vectors for phishing, leading to access to cloud accounts and endpoints/servers through malicious emails.
+Azure AD (10): While ATT&CK only directly mentions Identity Providers in 10, it is a significant dependency for techniques 5 and 8, since both of these are used to identify admin users and attempt to access their credentials. Windows/Linux/macOS are all direct targets of 5 and 8, but since the platforms affected in those authenticate through Azure AD, Azure AD is also at risk. Furthermore, a cloud attack, as in 10, on Azure AD is one of the most serious incidents possible since it can enable access to all system reliant on AD authentication, such as our extensive Windows endpoint and server infrastructure.
+Cloud workloads in AWS (IaaS) (10): Row 10 directly targets IaaS, and while it is a small component of our overall infrastructure, it is vulnerable if credentials elsewhere are compromised, which is a major concern.
+SaaS apps (10): SaaS apps are not directly involved in most techniques, aside from 10, but because they rely on Azure AD and utilize our shared identity provider infrastructure, it is still a major concern, and attacks on these platforms can affect other systems.
+
 
 `Scope statement — Out of scope for the quarter` For each excluded platform, say why (not present, or no row targets it). 
 
-```
-10
-```
+macOS laptops (1, 2, 3, 4, 5, 6, 9): All of the relevant techniques are already covered by Windows efforts, there are no uniquely macOS related ones. Since it is such a small part of our infrastructure, it can be deferred.
+Minimal Linux footprint (a few servers) (1, 2, 3, 4, 5, 6, 9): Similar to macOS, there are no Linux specific techniques in our list of behaviours. We have few servers using Linux, this is not a priorty this quarter.
+ESXi: We do not use this, it is not a concern.
+Google Workspace: We use Office 365, also not a concern for us.
+Network devices (3, 4, 6): Egress is handled by existing proxy controls, we have very modest network egress. Unless this changes, this is not a concern that needs to be handled this quarter.
+Containers - None used, can be ignored this quarter unless we begin utilizing them.
 
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
-
-_Out-of-scope platforms with reasons…_ 
-
-###### **`REFLECT`** 
-
-```
-In your own organization, when platform decisions get made, do they start from behaviors or from a platform
-inventory? What changes if you start from behaviors?
-```
-
-_Your reflection here…_ 
-
-```
-What was your first instinct when you read step 1: fill in the table, or rank platforms in your head? If it
-was the second, what does that tell you?
-```
-
-_Your reflection here…_ 
-
-###### **`DEFINITION OF DONE`** 
-
-- ☐  Every row of the table has platforms from attack.mitre.org and a Northbridge-has answer 
-
-- ☐  Scope statement traces each in-scope platform to specific row numbers 
-
-- ☐  Scope statement names out-of-scope platforms with reasons 
-
-- ☐  At least one platform fell out of scope (if everything is in, no scoping happened) 
-
-- ☐  No rationale assumes the matrix predicts the order of an attack 
-
-- ☐  Renee signaled the work is ready, OR manual alternative completed 
-
-- ☐  Both reflect prompts answered 
-
-```
-11
-```
-
-**AttackIQ Academy** `|    Foundations of Operationalizing MITRE ATT&CK v19  —  Workbook` 
 
 #### **Module 4: ATT&CK Objects and CTI** 
 
